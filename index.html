@@ -1,0 +1,149 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10130f">
+<title>مونو مانی | مدیریت مالی</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0e0b;color:#f4f6ef;font-family:Tahoma,sans-serif}
+main{max-width:520px;margin:auto;padding:24px 18px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
+h1{font-size:27px}h1 span{color:#c8f169}
+.avatar{background:#c8f169;color:#172012;padding:14px;border-radius:14px;font-weight:bold}
+.card{background:linear-gradient(135deg,#293622,#172016);padding:24px;border-radius:22px;margin-bottom:25px}
+.muted{color:#aab4a1;font-size:13px}
+.balance{font-size:30px;font-weight:bold;margin:15px 0}
+.stats{display:flex;justify-content:space-between;font-size:12px}
+h2{font-size:17px;margin:24px 0 15px}
+input,select{width:100%;padding:14px;margin:7px 0 14px;background:#151a15;border:1px solid #303a2d;border-radius:12px;color:white;font-size:15px}
+button{border:0;padding:14px;border-radius:12px;font-size:15px;font-weight:bold;cursor:pointer}
+.add{width:100%;background:#c8f169;color:#172012}
+.switch{display:flex;gap:8px;margin-bottom:12px}
+.switch button{flex:1;background:#202820;color:white}
+.switch button.active{background:#c8f169;color:#172012}
+.item{background:#151a15;padding:14px;border-radius:13px;margin:9px 0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.income{color:#c8f169}.expense{color:#ff8078}
+.delete{background:transparent;color:#aaa;padding:5px}
+footer{text-align:center;color:#687363;font-size:11px;margin-top:30px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div><div class="muted">مدیریت مالی شخصی</div><h1>مونو<span>مانی</span></h1></div>
+<div class="avatar">MM</div>
+</header>
+
+<section class="card">
+<div class="muted">موجودی کل حساب</div>
+<div class="balance" id="balance">۰ تومان</div>
+<div class="stats">
+<span>درآمد: <b id="income">۰</b></span>
+<span>هزینه: <b id="expense">۰</b></span>
+</div>
+</section>
+
+<h2>＋ ثبت تراکنش جدید</h2>
+<div class="switch">
+<button id="expenseBtn" class="active" onclick="setType('expense')">هزینه</button>
+<button id="incomeBtn" onclick="setType('income')">درآمد</button>
+</div>
+
+<input id="amount" type="number" placeholder="مبلغ به تومان">
+<select id="category">
+<option>خوراک</option>
+<option>خرید</option>
+<option>حمل و نقل</option>
+<option>قبض</option>
+<option>حقوق</option>
+<option>هدیه</option>
+<option>سایر</option>
+</select>
+<input id="note" type="text" placeholder="توضیحات (اختیاری)">
+<button class="add" onclick="addTransaction()">ثبت تراکنش</button>
+
+<h2>تراکنش‌های اخیر</h2>
+<div id="list"></div>
+<footer>مونو مانی | مدیریت هوشمند پول</footer>
+</main>
+
+<script>
+let type="expense";
+let transactions=JSON.parse(localStorage.getItem("monoTransactions")||"[]");
+
+function setType(t){
+type=t;
+document.getElementById("expenseBtn").classList.toggle("active",t==="expense");
+document.getElementById("incomeBtn").classList.toggle("active",t==="income");
+}
+
+function money(n){
+return new Intl.NumberFormat("fa-IR").format(n)+" تومان";
+}
+
+function addTransaction(){
+let amount=Number(document.getElementById("amount").value);
+let category=document.getElementById("category").value;
+let note=document.getElementById("note").value;
+if(!amount||amount<=0){alert("مبلغ معتبر وارد کن");return;}
+transactions.push({
+id:Date.now(),
+type:type,
+amount:amount,
+category:category,
+note:note,
+date:new Date().toLocaleDateString("fa-IR")
+});
+localStorage.setItem("monoTransactions",JSON.stringify(transactions));
+document.getElementById("amount").value="";
+document.getElementById("note").value="";
+render();
+}
+
+function removeTransaction(id){
+transactions=transactions.filter(t=>t.id!==id);
+localStorage.setItem("monoTransactions",JSON.stringify(transactions));
+render();
+}
+
+function render(){
+let income=transactions.filter(t=>t.type==="income").reduce((s,t)=>s+t.amount,0);
+let expense=transactions.filter(t=>t.type==="expense").reduce((s,t)=>s+t.amount,0);
+document.getElementById("balance").textContent=money(income-expense);
+document.getElementById("income").textContent=money(income);
+document.getElementById("expense").textContent=money(expense);
+
+let list=document.getElementById("list");
+list.innerHTML="";
+if(transactions.length===0){
+list.innerHTML='<div class="item muted">هنوز تراکنشی ثبت نشده است.</div>';
+return;
+}
+[...transactions].reverse().forEach(t=>{
+let div=document.createElement("div");
+div.className="item";
+let info=document.createElement("div");
+let title=document.createElement("div");
+title.textContent=t.note||t.category;
+let date=document.createElement("small");
+date.className="muted";
+date.textContent=t.category+" · "+t.date;
+info.append(title,date);
+let amount=document.createElement("b");
+amount.className=t.type;
+amount.textContent=(t.type==="income"?"+":"−")+money(t.amount);
+let del=document.createElement("button");
+del.className="delete";
+del.textContent="×";
+del.onclick=()=>removeTransaction(t.id);
+div.append(info,amount,del);
+list.append(div);
+});
+}
+render();
+</script>
+</body>
+</html>
